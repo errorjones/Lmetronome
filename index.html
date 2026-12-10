@@ -155,8 +155,15 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px;margin:0}
   <div class="opt"><label for="ofd">Flash duration <b id="fdv"></b></label><input type="range" id="ofd" min="50" max="600" step="10"></div>
   <div class="opt"><label>Theme</label><div class="row seg" id="thm"><button data-t="dark">Dark</button><button data-t="light">Bright</button></div></div>
   <div class="opt"><label for="os">Scroll speed <b id="sv"></b></label><input type="range" id="os" min="0.25" max="3" step="0.25"></div>
-  <div class="opt"><label>Library backup</label><div class="row"><button id="exp">Export library</button><button id="imp">Import library</button></div><div class="mut" id="bkmsg" style="font-size:13px;margin-top:6px"></div></div>
+  <div class="opt"><label>Library</label>
+    <div class="row" style="margin-bottom:8px"><button id="delall" style="color:var(--acc)">Delete all songs &amp; setlists</button></div>
+    <div class="row"><button id="exp">Export library</button><button id="imp">Import library</button></div>
+    <div class="mut" id="bkmsg" style="font-size:13px;margin-top:6px"></div></div>
+  <div class="opt"><label>App settings</label>
+    <div class="row"><button id="sexp">Export settings</button><button id="simp">Import settings</button></div>
+    <div class="mut" id="bkmsg2" style="font-size:13px;margin-top:6px"></div></div>
   <button id="done">Done</button>
+  <div class="mut" id="ver" style="text-align:center;font-size:13px;margin:14px 0 4px"></div>
 </div></div>
 <script>
 (function(){
@@ -272,7 +279,7 @@ async function start(){
   if(playing)return;
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
   var rp=ctx.resume();if(rp&&rp.catch)rp.catch(function(){});
-  newMaster();t0=performance.now();playing=true;setLabel();tick=0;queue=[];next=ctx.currentTime+0.08;
+  newMaster();t0=performance.now();playing=true;setLabel();tick=0;queue=[];next=ctx.currentTime+0.02;
   timer=setInterval(schedule,25);schedule();
   requestAnimationFrame(frame);
   $('play').className='run';$('play').disabled=false;
@@ -284,6 +291,16 @@ function stop(){
   $('play').className='';$('play').disabled=true;
   try{if(lock){lock.release();lock=null}}catch(e){}
 }
+function warm(){
+  try{
+    if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+    var rp=ctx.resume();if(rp&&rp.catch)rp.catch(function(){});
+    var sb=ctx.createBufferSource();sb.buffer=ctx.createBuffer(1,1,ctx.sampleRate);sb.connect(ctx.destination);sb.start(0);
+  }catch(e){}
+}
+['pointerup','touchend'].forEach(function(ev){
+  document.addEventListener(ev,function w(){if(ctx&&ctx.state==='running'){document.removeEventListener(ev,w,true);return}warm()},true);
+});
 var sp=true;
 function syncPress(){if(sp)return;sp=true;sync()}
 $('sync').onpointerdown=function(e){if(e.button>0)return;sp=false;if(ctx&&ctx.state==='running')syncPress()};
@@ -507,12 +524,11 @@ updTitle();
 
 var bkmsg=$('bkmsg');
 function bk(t){bkmsg.textContent=t}
-function doExport(name){
-  name=String(name||'').replace(/[\\\/:*?"<>|]+/g,'').trim()||'metronome-library';
+function saveJson(name,data,def,say){
+  name=String(name||'').replace(/[\\\/:*?"<>|]+/g,'').trim()||def;
   if(!/\.json$/i.test(name))name+='.json';
-  var data={app:'drummer-metronome',version:1,exported:new Date().toISOString(),songs:D.songs,sets:D.sets,set:D.set,cur:D.cur};
   var blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
-  var ok=function(){bk('Exported "'+name+'" ('+Object.keys(D.songs).length+' songs, '+D.sets.length+' setlists).')};
+  var ok=function(){say(name)};
   function dl(){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);ok()}
   if(window.showSaveFilePicker){
     window.showSaveFilePicker({suggestedName:name,types:[{description:'JSON file',accept:{'application/json':['.json']}}]})
@@ -528,6 +544,11 @@ function doExport(name){
     }
   }catch(e){}
   dl();
+}
+var VER='1.1.2';
+$('ver').textContent='Lmetronome '+VER;
+function doExport(name){
+  saveJson(name,{app:'drummer-metronome',version:1,appVersion:VER,exported:new Date().toISOString(),songs:D.songs,sets:D.sets,set:D.set,cur:D.cur},'metronome-library',function(n){bk('Exported "'+n+'" ('+Object.keys(D.songs).length+' songs, '+D.sets.length+' setlists).')});
 }
 $('exp').onclick=function(){ask('File name','metronome-library','Save',doExport)};
 var fi=document.createElement('input');fi.type='file';fi.accept='.json,application/json';fi.style.display='none';document.body.appendChild(fi);
@@ -576,6 +597,49 @@ fi.onchange=function(){
     try{L=cleanLib(JSON.parse(r.result))}catch(e){}
     if(!L){bk('Import failed: not a valid library file.');return}
     ask('Import "'+f.name+'" ('+Object.keys(L.songs).length+' songs, '+L.sets.length+' setlists)? Replace deletes the current library; Merge adds to it.',null,'Replace',function(){applyLib(L,true)},'Merge',function(){applyLib(L,false)});
+  };
+  r.readAsText(f);
+};
+
+var bkmsg2=$('bkmsg2');
+function bk2(t){bkmsg2.textContent=t}
+$('delall').onclick=function(){
+  var n=Object.keys(D.songs).length,m=D.sets.length;
+  if(!n&&m<=1&&!(D.sets[0]&&D.sets[0].ids.length)){bk('The library is already empty.');return}
+  ask('Delete all '+n+' songs and '+m+' setlists? This cannot be undone. Export the library first to keep a backup.',null,'Delete',function(){
+    D.songs={};D.sets=[{id:'s1',name:'Setlist 1',ids:[]}];D.set='s1';D.cur=null;
+    saveD();updTitle();renderLib();bk('All songs and setlists deleted.');
+  });
+};
+function snap(v,mn,mx,st){return Math.min(mx,Math.max(mn,mn+Math.round((v-mn)/st)*st))}
+function cleanSettings(o){
+  if(!o||typeof o!=='object'||o.app!=='lmetronome-settings'||!o.settings||typeof o.settings!=='object')return null;
+  var x=o.settings,r={},n=0;
+  function num(k,mn,mx,st){if(isFinite(x[k])&&x[k]!==null&&x[k]!==''){r[k]=snap(+x[k],mn,mx,st);n++}}
+  num('f',400,3000,50);num('kf',40,300,5);num('hf',4000,12000,250);num('d',10,300,5);num('fd',50,600,10);num('sn',0.25,3,0.25);
+  if(WV.some(function(w){return w[0]===x.w})){r.w=x.w;n++}
+  if(x.theme==='dark'||x.theme==='light'){r.theme=x.theme;n++}
+  return n?r:null;
+}
+$('sexp').onclick=function(){
+  ask('File name','metronome-settings','Save',function(name){
+    saveJson(name,{app:'lmetronome-settings',version:1,appVersion:VER,exported:new Date().toISOString(),
+      settings:{theme:cfg.theme,w:cfg.w,f:cfg.f,kf:cfg.kf,hf:cfg.hf,d:cfg.d,fd:cfg.fd,sn:cfg.sn}},'metronome-settings',
+      function(n){bk2('Exported "'+n+'".')});
+  });
+};
+var fi2=document.createElement('input');fi2.type='file';fi2.accept='.json,application/json';fi2.style.display='none';document.body.appendChild(fi2);
+$('simp').onclick=function(){fi2.value='';fi2.click()};
+fi2.onchange=function(){
+  var f=fi2.files&&fi2.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onerror=function(){bk2('Could not read the file.')};
+  r.onload=function(){
+    var S=null;
+    try{S=cleanSettings(JSON.parse(r.result))}catch(e){}
+    if(!S){bk2('Import failed: not a valid settings file.');return}
+    Object.keys(S).forEach(function(k){cfg[k]=S[k]});
+    showCfg();saveCfg();bk2('Settings imported.');
   };
   r.readAsText(f);
 };
