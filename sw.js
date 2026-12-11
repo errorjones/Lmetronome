@@ -1,6 +1,6 @@
 // Lmetronome service worker: offline cache (stale-while-revalidate)
 // Change the version below to force a clean cache after bigger updates.
-var CACHE = 'lmetronome-1.2.0';
+var CACHE = 'lmetronome-1.2.2';
 var FILES = [
   './',
   'index.html',

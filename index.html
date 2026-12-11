@@ -117,6 +117,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px;margin:0}
 .row4 button{min-width:0;padding-left:0;padding-right:0}
 #tap.hit{background:#fff;border-color:#fff;color:#000}
 html,body{overscroll-behavior:none}
+body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:4px;background:var(--bg);z-index:15;pointer-events:none}
 #mute{position:absolute;left:44px;top:0;padding:10px;border-radius:12px;line-height:0;color:var(--mut)}
 #mute svg{width:24px;height:24px}
 #mute .x{display:none}
@@ -160,7 +161,7 @@ hr.sep{border:0;border-top:2px solid var(--line);margin:0;width:100%}
 <div id="flash"></div>
 <div id="opts"><div class="oc">
   <div class="hdr"><button class="back" id="optback" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h2>Options</h2></div>
-  <div class="opt"><label>Apply sound changes to</label><div class="row seg" id="scope"><button data-s="global">All songs</button><button data-s="song">Active song only</button></div><div class="mut" id="scnote" style="font-size:13px;margin-top:6px"></div></div>
+  <div class="opt"><label>Apply sound changes to</label><div class="row seg" id="scope"><button data-s="song">Active song only</button><button data-s="global">All songs</button></div><div class="mut" id="scnote" style="font-size:13px;margin-top:6px"></div></div>
   <div class="opt"><label for="of">Pitch <b id="fv"></b></label><input type="range" id="of" min="400" max="3000" step="50"></div>
   <div class="opt"><label for="od">Duration <b id="dv"></b></label><input type="range" id="od" min="10" max="300" step="5"></div>
   <div class="opt"><label>Waveform</label><div class="row seg" id="wv"></div></div>
@@ -168,11 +169,11 @@ hr.sep{border:0;border-top:2px solid var(--line);margin:0;width:100%}
   <hr class="sep">
   <div class="opt"><label for="ofd">Flash duration <b id="fdv"></b></label><input type="range" id="ofd" min="50" max="600" step="10"></div>
   <div class="opt"><label>Theme</label><div class="row seg" id="thm"><button data-t="dark">Dark</button><button data-t="light">Bright</button></div></div>
-  <div class="opt"><label for="os">Scroll speed <b id="sv"></b></label><input type="range" id="os" min="0.25" max="3" step="0.25"></div>
+  <div class="opt"><label for="os">BPM scroll speed <b id="sv"></b></label><input type="range" id="os" min="0.25" max="3" step="0.25"></div>
   <hr class="sep">
   <div class="opt"><label>App data (library, setlists, settings)</label>
     <div class="row" style="margin-bottom:8px"><button id="delall" style="color:var(--acc)">Delete all songs &amp; setlists</button></div>
-    <div class="row"><button id="exp">Export app data</button><button id="imp">Import app data</button></div>
+    <div class="row"><button id="imp">Import app data</button><button id="exp">Export app data</button></div>
     <div class="mut" id="bkmsg" style="font-size:13px;margin-top:6px"></div></div>
   <button id="done">Done</button>
   <div class="mut" id="ver" style="text-align:center;font-size:13px;margin:14px 0 4px"></div>
@@ -601,7 +602,7 @@ function saveJson(name,data,def,say){
   }catch(e){}
   dl();
 }
-var VER='1.2.0';
+var VER='1.2.2';
 $('ver').textContent='Lmetronome '+VER;
 function exportData(name){
   var o={app:'lmetronome',version:2,appVersion:VER,exported:new Date().toISOString(),songs:D.songs,sets:D.sets,set:D.set,cur:D.cur,
