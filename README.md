@@ -4,3 +4,4 @@ A simple metronome intended for live drumming. Features:
 - setlists
 - import/export
 - editable sounds
+- screen flashing
