@@ -129,6 +129,9 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:4px;backgro
 .back svg{width:28px;height:28px;display:block}
 hr.sep{border:0;border-top:2px solid var(--line);margin:0;width:100%}
 #dlg{align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + 48px) 16px 16px}
+#lat{width:100%}
+#lat.on{border-color:var(--acc)}
+#lat.flash{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
 </head>
 <body>
@@ -168,6 +171,11 @@ hr.sep{border:0;border-top:2px solid var(--line);margin:0;width:100%}
   <button id="reset">Reset sound to default</button>
   <hr class="sep">
   <div class="opt"><label for="ofd">Flash duration <b id="fdv"></b></label><input type="range" id="ofd" min="50" max="600" step="10"></div>
+  <div class="opt"><label for="ofo">Flash offset <b id="fov"></b></label><input type="range" id="ofo" min="0" max="500" step="5">
+    <div class="row seg" id="bt" style="margin-top:10px"><button data-b="0">Speaker / wired</button><button data-b="1">Bluetooth</button></div>
+    <div class="mut" style="font-size:13px;margin:8px 0 10px">Delays the screen flash so it matches the sound when Bluetooth audio adds latency. The offset is applied only while &ldquo;Bluetooth&rdquo; is selected (a web page cannot detect the audio output by itself). Press &ldquo;Latency check&rdquo; and raise the offset until flash and click line up.</div>
+    <div class="row"><button id="lat">Latency check</button></div>
+    <div class="mut" id="latnote" style="font-size:13px;margin-top:6px"></div></div>
   <div class="opt"><label>Theme</label><div class="row seg" id="thm"><button data-t="dark">Dark</button><button data-t="light">Bright</button></div></div>
   <div class="opt"><label for="os">BPM scroll speed <b id="sv"></b></label><input type="range" id="os" min="0.25" max="3" step="0.25"></div>
   <hr class="sep">
@@ -182,7 +190,7 @@ hr.sep{border:0;border-top:2px solid var(--line);margin:0;width:100%}
 (function(){
 var master,ctx,playing=false,bpm=100,beats=1,sub=1,states=[2],next=0,tick=0,queue=[],timer,lock=null;
 var $=function(i){return document.getElementById(i)};
-var muted=false,stt=null,sst=0;
+var muted=false,stt=null,sst=0,lat=false,latStarted=false;
 try{stt=JSON.parse(localStorage.getItem('dm-state'))}catch(e){}
 if(stt&&stt.mute===true)muted=true;
 function saveState(){clearTimeout(sst);try{localStorage.setItem('dm-state',JSON.stringify({bpm:bpm,mute:muted}))}catch(e){}}
@@ -265,18 +273,19 @@ function schedule(){
     var b=Math.floor(tick/sub)%beats,s=tick%sub;
     if(s===0){
       var st=states[b];
-      if(st===2){click(next,q.n*q.a,0.9,sn);if(cfg.flash){queue.push({t:next});if(queue.length>8)queue.shift()}}
-      else if(st===1)click(next,q.n,0.6,sn);
+      if(st===2){click(next,q.n*q.a,0.9,sn);if(cfg.flash||lat){queue.push({t:next,s:cfg.flash,b:lat});if(queue.length>8)queue.shift()}}
+      else if(st===1){click(next,q.n,0.6,sn);if(lat){queue.push({t:next,s:false,b:true});if(queue.length>8)queue.shift()}}
     }else click(next,q.n*q.s,0.25,sn);
     next+=60/bpm/sub;tick++;
   }
 }
 var WV=[['sine','Sine'],['triangle','Triangle'],['square','Square'],['sawtooth','Saw'],['cowbell','Cowbell'],['clave','Clave'],['hihat','Hihat'],['snare','Snare'],['kick','Kick']];
-var cfg={ss:'global',theme:'dark',f:1100,kf:60,hf:8000,d:45,w:'square',flash:false,fd:200,sn:1};
+var cfg={fo:0,bt:false,ss:'global',theme:'dark',f:1100,kf:60,hf:8000,d:45,w:'square',flash:false,fd:200,sn:1};
 try{var sv=JSON.parse(localStorage.getItem('dm-opts'));if(sv)for(var k in cfg)if(k in sv)cfg[k]=sv[k]}catch(e){}
 if(!(cfg.sn>=0.25&&cfg.sn<=3))cfg.sn=1;
 if(cfg.theme!=='light')cfg.theme='dark';
 if(cfg.ss!=='song')cfg.ss='global';
+cfg.fo=Math.max(0,Math.min(500,Math.round((+cfg.fo||0)/5)*5));cfg.bt=cfg.bt===true;
 if(cfg.w==='sidestick')cfg.w='snare';
 if(!WV.some(function(x){return x[0]===cfg.w}))cfg.w='square';
 cfg.f=Math.max(400,Math.min(3000,+cfg.f||1100));cfg.kf=Math.max(40,Math.min(300,+cfg.kf||60));cfg.hf=Math.max(4000,Math.min(12000,+cfg.hf||8000));
@@ -292,6 +301,9 @@ function doFlash(){
   void flashEl.offsetWidth;
   flashEl.style.transition='opacity '+(cfg.fd/1000)+'s ease-out';flashEl.style.opacity='0';
 }
+var fbT=0;
+function flashBtn(){var b=$('lat');b.classList.add('flash');clearTimeout(fbT);fbT=setTimeout(function(){b.classList.remove('flash')},Math.max(60,cfg.fd))}
+function endLat(){var s=latStarted;lat=false;latStarted=false;if(s&&playing)stop();showCfg()}
 var t0=0;
 function resetTimer(){t0=performance.now();timerEl.textContent='00:00'}
 function setLabel(){$('sync').textContent=playing?'SYNC':'START'}
@@ -300,7 +312,8 @@ function frame(){
   if(!playing)return;
   var e=Math.floor((performance.now()-t0)/1000);
   timerEl.textContent=pad(Math.floor(e/60))+':'+pad(e%60);
-  while(queue.length&&queue[0].t<=ctx.currentTime){queue.shift();doFlash()}
+  var off=(cfg.bt?cfg.fo:0)/1000;
+  while(queue.length&&queue[0].t+off<=ctx.currentTime){var e=queue.shift();if(e.s)doFlash();if(e.b)flashBtn()}
   requestAnimationFrame(frame);
 }
 async function start(){
@@ -315,6 +328,7 @@ async function start(){
 }
 function stop(){
   playing=false;setLabel();clearInterval(timer);queue=[];
+  if(lat){lat=false;latStarted=false}
   timerEl.textContent='00:00';
   $('play').className='';$('play').disabled=true;
   try{if(lock){lock.release();lock=null}}catch(e){}
@@ -405,7 +419,11 @@ var opts=$('opts'),of=$('of'),od=$('od'),wv=$('wv');
 function showCfg(){
   var sn=V(),rr=RG[sn.w],kk=rr?sn[rr.k]:sn.f,x=song(),nt='';
   of.min=rr?rr.min:400;of.max=rr?rr.max:3000;of.step=rr?rr.st:50;of.value=kk;
-  $('ofd').value=cfg.fd;$('fdv').textContent=cfg.fd+' ms';$('os').value=cfg.sn;$('sv').textContent=cfg.sn;od.value=sn.d;
+  $('ofd').value=cfg.fd;$('fdv').textContent=cfg.fd+' ms';
+  $('ofo').value=cfg.fo;$('fov').textContent=cfg.fo+' ms';
+  Array.prototype.forEach.call($('bt').children,function(b){b.className=(b.dataset.b==='1')===cfg.bt?'on':''});
+  $('lat').textContent=lat?'Stop latency check':'Latency check';$('lat').classList.toggle('on',lat);
+  $('latnote').textContent=lat?(cfg.bt?'This button flashes with every beat, delayed by the offset.':'This button flashes with every beat. Bluetooth is not selected, so the offset is ignored.'):'';$('os').value=cfg.sn;$('sv').textContent=cfg.sn;od.value=sn.d;
   $('fl').classList.toggle('on',cfg.flash);$('fl').setAttribute('aria-pressed',cfg.flash?'true':'false');
   $('fv').textContent=kk+' Hz';$('dv').textContent=sn.d+' ms';
   document.documentElement.setAttribute('data-theme',cfg.theme);
@@ -434,6 +452,14 @@ of.oninput=function(){var t=T(),r=RG[t.w];t[r?r.k:'f']=+of.value;showCfg();persi
 of.onchange=preview;
 $('ofd').oninput=function(){cfg.fd=+$('ofd').value;showCfg();saveCfg()};
 $('ofd').onchange=doFlash;
+$('ofo').oninput=function(){cfg.fo=+$('ofo').value;showCfg();saveCfg()};
+$('bt').onclick=function(e){var b=e.target.closest('button');if(b){cfg.bt=b.dataset.b==='1';showCfg();saveCfg()}};
+$('lat').onclick=function(){
+  if(lat){endLat();return}
+  lat=true;latStarted=!playing;
+  if(!playing)start();
+  showCfg();
+};
 $('os').oninput=function(){cfg.sn=+$('os').value;showCfg();saveCfg()};
 od.oninput=function(){T().d=+od.value;showCfg();persistSnd()};
 od.onchange=preview;
@@ -456,8 +482,8 @@ window.addEventListener('popstate',function(){
   if(ignoreBack>0){ignoreBack--;return}
   var L=layers.pop();if(L&&L.c)L.c();
 });
-function openLayer(el){if(el.classList.contains('open'))return;el.classList.add('open');pushLayer(function(){el.classList.remove('open')})}
-function closeLayer(el){if(!el.classList.contains('open'))return;el.classList.remove('open');popLayer()}
+function openLayer(el){if(el.classList.contains('open'))return;el.classList.add('open');pushLayer(function(){el.classList.remove('open');if(el===opts)endLat()})}
+function closeLayer(el){if(!el.classList.contains('open'))return;el.classList.remove('open');if(el===opts)endLat();popLayer()}
 function openDlg(){if(dlg.classList.contains('open'))return;dlg.classList.add('open');pushLayer(function(){dlg.classList.remove('open');dcb=null;dacb=null})}
 function closeDlg(){if(!dlg.classList.contains('open'))return;dlg.classList.remove('open');popLayer()}
 $('gear').onclick=function(){showCfg();openLayer(opts)};
@@ -602,11 +628,11 @@ function saveJson(name,data,def,say){
   }catch(e){}
   dl();
 }
-var VER='1.2.2';
+var VER='1.3.0';
 $('ver').textContent='Lmetronome '+VER;
 function exportData(name){
   var o={app:'lmetronome',version:2,appVersion:VER,exported:new Date().toISOString(),songs:D.songs,sets:D.sets,set:D.set,cur:D.cur,
-    settings:{theme:cfg.theme,w:cfg.w,f:cfg.f,kf:cfg.kf,hf:cfg.hf,d:cfg.d,fd:cfg.fd,sn:cfg.sn}};
+    settings:{theme:cfg.theme,w:cfg.w,f:cfg.f,kf:cfg.kf,hf:cfg.hf,d:cfg.d,fd:cfg.fd,fo:cfg.fo,sn:cfg.sn}};
   saveJson(name,o,'lmetronome-data',function(n){bk('Exported "'+n+'" ('+Object.keys(D.songs).length+' songs, '+D.sets.length+' setlists, settings).')});
 }
 $('exp').onclick=function(){ask('File name','lmetronome-data','Save',exportData)};
@@ -645,7 +671,7 @@ function cleanLib(o){
 function cleanSettings(o){
   if(!o||typeof o!=='object'||!o.settings||typeof o.settings!=='object')return null;
   var x=o.settings,r={},n=0;
-  n+=num(x,'f',r,400,3000,50);n+=num(x,'kf',r,40,300,5);n+=num(x,'hf',r,4000,12000,250);n+=num(x,'d',r,10,300,5);n+=num(x,'fd',r,50,600,10);n+=num(x,'sn',r,0.25,3,0.25);
+  n+=num(x,'f',r,400,3000,50);n+=num(x,'kf',r,40,300,5);n+=num(x,'hf',r,4000,12000,250);n+=num(x,'d',r,10,300,5);n+=num(x,'fd',r,50,600,10);n+=num(x,'fo',r,0,500,5);n+=num(x,'sn',r,0.25,3,0.25);
   if(WV.some(function(w){return w[0]===x.w})){r.w=x.w;n++}
   if(x.theme==='dark'||x.theme==='light'){r.theme=x.theme;n++}
   return n?r:null;
