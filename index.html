@@ -130,7 +130,7 @@ hr.sep{border:0;border-top:2px solid var(--line);margin:0;width:100%}
 #lockb .lc{display:none}
 #lockb.on .lc{display:inline}
 #lockb.on .lo{display:none}
-#lockb.on{border-color:var(--acc);color:var(--acc)}
+#lockb.on{border-color:var(--on2);color:var(--on2)}
 #lockb.on rect{fill:currentColor}
 #newsong:disabled,#save:disabled,#tap:disabled{opacity:.35;color:var(--mut);cursor:default}
 .locked #up,.locked #dn{visibility:hidden}
@@ -146,7 +146,7 @@ hr.sep{border:0;border-top:2px solid var(--line);margin:0;width:100%}
 #selx{font-size:20px;width:48px;padding:0;background:transparent;border:0}
 .cnt{font-weight:700;font-size:18px;min-width:0;white-space:nowrap;margin-right:auto}
 .cnt small{font-weight:400;font-size:14px;color:var(--mut)}
-#seldel{color:var(--acc)}
+#seldel,#selrm{color:var(--acc)}
 @media(max-width:430px){.cnt small{display:none}}
 #dlg .row{flex-wrap:wrap}
 #dlg .row button{flex:1 1 auto}
@@ -156,6 +156,11 @@ hr.sep{border:0;border-top:2px solid var(--line);margin:0;width:100%}
 .sbi .ib svg{width:22px;height:22px;display:block}
 .sbi button:disabled{opacity:.3}
 :root[data-theme="light"] #lockb.on,:root[data-theme="light"] #mute.off,:root[data-theme="light"] #fl.on{background:#000;border-color:#000;color:#fff}
+#dlg.stack .row:last-child{flex-direction:column;align-items:stretch}
+#dlg.stack .row:last-child button{width:100%;min-height:52px}
+#dlg.stack #dok,:root[data-theme="light"] #dlg.stack #dok{order:1;background:var(--card);border-color:var(--line);color:var(--fg);font-weight:inherit}
+#dlg.stack #dalt{order:2;background:var(--acc);border-color:var(--acc);color:#000;font-weight:800}
+#dlg.stack #dcancel{order:3}
 </style>
 </head>
 <body>
@@ -186,7 +191,7 @@ hr.sep{border:0;border-top:2px solid var(--line);margin:0;width:100%}
   <button id="libdone" class="dn">Done</button>
 </div></div>
 <div id="dlg"><div class="card"><div id="dt"></div><input id="di" maxlength="60"><div id="dbrow" class="row" style="display:none"><span class="mut">BPM</span><input id="di2" inputmode="numeric" maxlength="3" aria-label="BPM" style="flex:1;min-width:0"></div><div class="row"><button id="dcancel">Cancel</button><button id="dalt">Discard</button><button id="dok">OK</button></div></div></div>
-<div id="selbar"><div class="sbi"><button id="selx" aria-label="Cancel selection">✕</button><span class="cnt"><span id="selnum"></span><small> selected</small></span><button id="selren" class="ib" aria-label="Rename"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button id="selup" class="ib" aria-label="Move up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button id="seldn" class="ib" aria-label="Move down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button><button id="selrm" class="ib" aria-label="Remove from setlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></button><button id="seldel" class="ib" aria-label="Delete from library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div></div>
+<div id="selbar"><div class="sbi"><button id="selx" aria-label="Cancel selection">✕</button><span class="cnt"><span id="selnum"></span><small> selected</small></span><button id="selup" class="ib" aria-label="Move up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button id="seldn" class="ib" aria-label="Move down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button><button id="selren" class="ib" aria-label="Rename"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button id="selrm" class="ib" aria-label="Remove from setlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button><button id="seldel" class="ib" aria-label="Delete from library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div></div>
 <div id="flash"></div>
 <div id="opts"><div class="oc">
   <div class="hdr"><button class="back" id="optback" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h2>Options</h2></div>
@@ -574,7 +579,7 @@ function guard(fn){
   if(x&&x.bpm!==bpm)ask('Save changes to "'+x.name+'" ('+bpm+' BPM)?',null,'Save',function(){x.bpm=bpm;saveD();fn()},'Discard',fn);
   else fn();
 }
-function ask(t,v,ok,cb,alt,acb,v2){dacb=acb;$('dbrow').style.display=v2==null?'none':'';di2.value=v2==null?'':v2;$('dalt').style.display=alt?'':'none';$('dalt').textContent=alt||'';$('dt').textContent=t;di.style.display=v===null?'none':'';di.value=v||'';$('dok').textContent=ok;dcb=cb;openDlg();if(v!==null)di.focus()}
+function ask(t,v,ok,cb,alt,acb,v2){dlg.classList.remove('stack');dacb=acb;$('dbrow').style.display=v2==null?'none':'';di2.value=v2==null?'':v2;$('dalt').style.display=alt?'':'none';$('dalt').textContent=alt||'';$('dt').textContent=t;di.style.display=v===null?'none':'';di.value=v||'';$('dok').textContent=ok;dcb=cb;openDlg();if(v!==null)di.focus()}
 $('dok').onclick=function(){var cb=dcb,v=di.value.trim(),v2=di2.value;if(di.style.display!=='none'&&!v)return;closeDlg();dcb=null;if(cb)cb(v,v2)};
 $('dcancel').onclick=function(){closeDlg();dcb=null};
 di.onkeydown=function(e){if(e.key==='Enter')$('dok').click()};
@@ -595,7 +600,7 @@ function renderLib(){
   if(tab==='set'){
     h+='<div class="row"><select id="sets">'+D.sets.map(function(x){return '<option value="'+x.id+'"'+(x.id===st.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></div>';
     h+='<div class="row"><button data-a="sn">+ New</button><button data-a="sr">Rename</button><button data-a="sd">Delete</button></div>';
-    h+=st.ids.length?st.ids.map(function(id,i){var x=D.songs[id];return '<div class="it'+(sel[id]?' sel':'')+'" data-row="'+id+'"><span class="nm" data-a="load" data-id="'+id+'">'+(i+1)+'. '+esc(x.name)+'</span>'+bvIn(id,x)+'<span class="hd" aria-label="Drag to reorder">☰</span></div>'}).join(''):'<p class="mut">Setlist is empty. Add songs via the library.</p>';
+    h+=st.ids.length?st.ids.map(function(id,i){var x=D.songs[id];return '<div class="it'+(sel[id]?' sel':'')+'" data-row="'+id+'"><span class="nm" data-a="load" data-id="'+id+'">'+(i+1)+'. '+esc(x.name)+'</span>'+bvIn(id,x)+'<span class="hd" aria-label="Drag to reorder">☰</span></div>'}).join(''):'<p class="mut">This setlist is empty. Add songs from the Library tab.</p>';
   }else{
     var all=Object.keys(D.songs).sort(function(a,b){return D.songs[a].name.localeCompare(D.songs[b].name)});
     h+='<button data-a="new">+ New song</button>';
@@ -656,9 +661,10 @@ $('selup').onclick=function(){moveSel(-1)};
 $('seldn').onclick=function(){moveSel(1)};
 $('selrm').onclick=function(){
   var ids=selIds(),n=ids.length,x=D.songs[ids[0]];if(!x)return;
-  ask((n===1?'Remove "'+x.name+'"':'Remove '+n+' songs')+' from this setlist? '+(n===1?'It stays':'They stay')+' in the library unless deleted there too.',null,'Remove',function(){
+  ask(n===1?'Remove "'+x.name+'"?':'Remove '+n+' songs?',null,'Remove from setlist',function(){
     var st=curSet();st.ids=st.ids.filter(function(k){return ids.indexOf(k)<0});exitSel();refresh();
-  },'Delete from library',function(){doDel(ids);exitSel();refresh()});
+  },'Delete from setlist + library',function(){confirmDel(ids,exitSel)});
+  dlg.classList.add('stack');
 };
 $('seldel').onclick=function(){confirmDel(selIds(),exitSel)};
 lb.onclick=function(e){
@@ -783,7 +789,7 @@ function saveJson(name,data,def,say){
   }catch(e){}
   dl();
 }
-var VER='1.5.0';
+var VER='1.6.0';
 $('ver').textContent='Lmetronome '+VER;
 function exportData(name){
   var o={app:'lmetronome',version:2,appVersion:VER,exported:new Date().toISOString(),songs:D.songs,sets:D.sets,set:D.set,cur:D.cur,
