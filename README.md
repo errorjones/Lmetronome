@@ -5,3 +5,5 @@ A simple metronome intended for live drumming. Features:
 - import/export
 - editable sounds
 - screen flashing
+- lock mode
+- dark/bright theme
