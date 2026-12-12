@@ -161,6 +161,10 @@ hr.sep{border:0;border-top:2px solid var(--line);margin:0;width:100%}
 #dlg.stack #dok,:root[data-theme="light"] #dlg.stack #dok{order:1;background:var(--card);border-color:var(--line);color:var(--fg);font-weight:inherit}
 #dlg.stack #dalt{order:2;background:var(--acc);border-color:var(--acc);color:#000;font-weight:800}
 #dlg.stack #dcancel{order:3}
+input::selection{background:var(--acc);color:#000}
+input::-moz-selection{background:var(--acc);color:#000}
+:root[data-theme="light"] input::selection{color:#fff}
+:root[data-theme="light"] input::-moz-selection{color:#fff}
 </style>
 </head>
 <body>
@@ -569,7 +573,7 @@ function updTitle(){
 }
 function loadSong(id){var x=D.songs[id];if(!x)return;D.cur=id;saveD();stopMom();setBpm(x.bpm);updTitle();if(playing)resetTimer()}
 function go(d){var ids=curSet().ids;if(!ids.length)return;var i=ids.indexOf(D.cur);i=i<0?(d>0?0:ids.length-1):(i+d+ids.length)%ids.length;var t=ids[i];guard(function(){loadSong(t)})}
-function addSong(name,b){b=b||bpm;var id=uid();D.songs[id]={name:name,bpm:b};curSet().ids.push(id);D.cur=id;if(b!==bpm)setBpm(b);saveD();updTitle()}
+function addSong(name,b,libOnly){b=b||bpm;var id=uid();D.songs[id]={name:name,bpm:b};if(libOnly){saveD();return id}curSet().ids.push(id);D.cur=id;if(b!==bpm)setBpm(b);saveD();updTitle()}
 var dlg=$('dlg'),di=$('di'),di2=$('di2'),dcb=null,dacb=null;
 di2.oninput=function(){di2.value=di2.value.replace(/\D/g,'')};
 di2.onkeydown=function(e){if(e.key==='Enter')$('dok').click()};
@@ -600,6 +604,7 @@ function renderLib(){
   if(tab==='set'){
     h+='<div class="row"><select id="sets">'+D.sets.map(function(x){return '<option value="'+x.id+'"'+(x.id===st.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></div>';
     h+='<div class="row"><button data-a="sn">+ New</button><button data-a="sr">Rename</button><button data-a="sd">Delete</button></div>';
+    h+='<button data-a="new">+ New song</button>';
     h+=st.ids.length?st.ids.map(function(id,i){var x=D.songs[id];return '<div class="it'+(sel[id]?' sel':'')+'" data-row="'+id+'"><span class="nm" data-a="load" data-id="'+id+'">'+(i+1)+'. '+esc(x.name)+'</span>'+bvIn(id,x)+'<span class="hd" aria-label="Drag to reorder">☰</span></div>'}).join(''):'<p class="mut">This setlist is empty. Add songs from the Library tab.</p>';
   }else{
     var all=Object.keys(D.songs).sort(function(a,b){return D.songs[a].name.localeCompare(D.songs[b].name)});
@@ -675,7 +680,7 @@ lb.onclick=function(e){
   var a=el.dataset.a,id=el.dataset.id,st=curSet(),i=st.ids.indexOf(id);
   if(a==='load')guard(function(){loadSong(id);closeLayer(lib)});
   else if(a==='tog'){if(i>=0)st.ids.splice(i,1);else st.ids.push(id);refresh()}
-  else if(a==='new')ask('New song','Song '+(Object.keys(D.songs).length+1),'Add',function(v,b){var n=parseInt(b,10);n=n>0?Math.max(30,Math.min(300,n)):bpm;addSong(v,n);renderLib()},null,null,bpm);
+  else if(a==='new'){var lo=tab==='all';ask('New song','Song '+(Object.keys(D.songs).length+1),'Add',function(v,b){var n=parseInt(b,10);n=n>0?Math.max(30,Math.min(300,n)):bpm;addSong(v,n,lo);renderLib()},null,null,bpm)}
   else if(a==='sn')ask('New setlist name','Setlist '+(D.sets.length+1),'Create',function(v){var t={id:uid(),name:v,ids:[]};D.sets.push(t);D.set=t.id;refresh()});
   else if(a==='sr')ask('Rename setlist',st.name,'Save',function(v){st.name=v;refresh()});
   else if(a==='sd')ask('Delete setlist "'+st.name+'"? Its songs stay in the library.'+(D.sets.length===1?' An empty "Setlist 1" will be created.':''),null,'Delete',function(){D.sets=D.sets.filter(function(t){return t!==st});if(!D.sets.length)D.sets.push({id:uid(),name:'Setlist 1',ids:[]});D.set=D.sets[0].id;refresh()});
@@ -789,7 +794,7 @@ function saveJson(name,data,def,say){
   }catch(e){}
   dl();
 }
-var VER='1.6.0';
+var VER='1.7.0';
 $('ver').textContent='Lmetronome '+VER;
 function exportData(name){
   var o={app:'lmetronome',version:2,appVersion:VER,exported:new Date().toISOString(),songs:D.songs,sets:D.sets,set:D.set,cur:D.cur,
